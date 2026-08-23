@@ -8,6 +8,16 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#ifdef USE_EXTERNAL_DEFAULT_CALLBACKS
+    #pragma message("Ignoring USE_EXTERNAL_DEFAULT_CALLBACKS in precompute_ecmult_gen.")
+    #undef USE_EXTERNAL_DEFAULT_CALLBACKS
+#endif
+#ifdef SECP256K1_ILLEGAL_CALLBACK_FN
+    #pragma message("Ignoring SECP256K1_ILLEGAL_CALLBACK_FN and SECP256K1_ERROR_CALLBACK_FN in precompute_ecmult_gen.")
+    #undef SECP256K1_ILLEGAL_CALLBACK_FN
+    #undef SECP256K1_ERROR_CALLBACK_FN
+#endif
+
 #include "../include/secp256k1.h"
 
 #include "assumptions.h"
