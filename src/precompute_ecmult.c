@@ -17,6 +17,10 @@
     #undef SECP256K1_ILLEGAL_CALLBACK_FN
     #undef SECP256K1_ERROR_CALLBACK_FN
 #endif
+#ifdef SECP256K1_NO_MALLOC
+    #pragma message("Ignoring SECP256K1_NO_MALLOC in precompute_ecmult.")
+    #undef SECP256K1_NO_MALLOC
+#endif
 
 #include "../include/secp256k1.h"
 
