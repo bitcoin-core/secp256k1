@@ -646,6 +646,35 @@ jobs:
             g++ -Werror include/*.h
             clang -Werror -x c++-header include/*.h
 
+  filc:
+    name: "x86_64: Linux (Fil-C)"
+    runs-on: ubuntu-latest
+    needs: docker_cache
+
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration:
+          - env_vars: { WIDEMUL: 'int64' }
+          - env_vars: { WIDEMUL: 'int128' }
+
+    env:
+      CC: 'filcc'
+      # Valgrind doesn't work with Fil-C, so disable Valgrind support and the
+      # ctime tests, which need it.
+      WITH_VALGRIND: 'no'
+      CTIMETESTS: 'no'
+      # Fil-C uses its own ABI and symbol mangling.
+      SYMBOL_CHECK: 'no'
+      # Fil-C binaries are slower, and memory safety bugs are unlikely to depend
+      # on the iteration count, so run fewer test iterations.
+      SECP256K1_TEST_ITERS: 2
+
+    steps:
+      - *CHECKOUT
+      - *CI_SCRIPT_IN_DOCKER
+      - *PRINT_LOGS
+
   sage:
     name: "SageMath prover"
     runs-on: ubuntu-latest
