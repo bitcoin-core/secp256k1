@@ -9,7 +9,6 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <assert.h>
 #include <string.h>
 
 #include <secp256k1.h>
@@ -25,7 +24,6 @@ int main(void) {
     unsigned char shared_secret1[32];
     unsigned char shared_secret2[32];
     unsigned char randomize[32];
-    int return_val;
     size_t len;
     secp256k1_pubkey pubkey1;
     secp256k1_pubkey pubkey2;
@@ -39,8 +37,10 @@ int main(void) {
     /* Randomizing the context is recommended to protect against side-channel
      * leakage See `secp256k1_context_randomize` in secp256k1.h for more
      * information about it. This should never fail. */
-    return_val = secp256k1_context_randomize(ctx, randomize);
-    assert(return_val);
+    if (!secp256k1_context_randomize(ctx, randomize)) {
+        printf("Unexpected failure of secp256k1_context_randomize\n");
+        exit(EXIT_FAILURE);
+    }
 
     /*** Key Generation ***/
     if (!fill_random(seckey1, sizeof(seckey1)) || !fill_random(seckey2, sizeof(seckey2))) {
@@ -56,40 +56,60 @@ int main(void) {
     }
 
     /* Public key creation using a valid context with a verified secret key should never fail */
-    return_val = secp256k1_ec_pubkey_create(ctx, &pubkey1, seckey1);
-    assert(return_val);
-    return_val = secp256k1_ec_pubkey_create(ctx, &pubkey2, seckey2);
-    assert(return_val);
+    if (!secp256k1_ec_pubkey_create(ctx, &pubkey1, seckey1)) {
+        printf("Unexpected failure of secp256k1_ec_pubkey_create\n");
+        exit(EXIT_FAILURE);
+    }
+    if (!secp256k1_ec_pubkey_create(ctx, &pubkey2, seckey2)) {
+        printf("Unexpected failure of secp256k1_ec_pubkey_create\n");
+        exit(EXIT_FAILURE);
+    }
 
     /* Serialize pubkey1 in a compressed form (33 bytes), should always return 1 */
     len = sizeof(compressed_pubkey1);
-    return_val = secp256k1_ec_pubkey_serialize(ctx, compressed_pubkey1, &len, &pubkey1, SECP256K1_EC_COMPRESSED);
-    assert(return_val);
+    if (!secp256k1_ec_pubkey_serialize(ctx, compressed_pubkey1, &len, &pubkey1, SECP256K1_EC_COMPRESSED)) {
+        printf("Unexpected failure of secp256k1_ec_pubkey_serialize\n");
+        exit(EXIT_FAILURE);
+    }
     /* Should be the same size as the size of the output, because we passed a 33 byte array. */
-    assert(len == sizeof(compressed_pubkey1));
+    if (len != sizeof(compressed_pubkey1)) {
+        printf("Unexpected length of the serialized public key\n");
+        exit(EXIT_FAILURE);
+    }
 
     /* Serialize pubkey2 in a compressed form (33 bytes) */
     len = sizeof(compressed_pubkey2);
-    return_val = secp256k1_ec_pubkey_serialize(ctx, compressed_pubkey2, &len, &pubkey2, SECP256K1_EC_COMPRESSED);
-    assert(return_val);
+    if (!secp256k1_ec_pubkey_serialize(ctx, compressed_pubkey2, &len, &pubkey2, SECP256K1_EC_COMPRESSED)) {
+        printf("Unexpected failure of secp256k1_ec_pubkey_serialize\n");
+        exit(EXIT_FAILURE);
+    }
     /* Should be the same size as the size of the output, because we passed a 33 byte array. */
-    assert(len == sizeof(compressed_pubkey2));
+    if (len != sizeof(compressed_pubkey2)) {
+        printf("Unexpected length of the serialized public key\n");
+        exit(EXIT_FAILURE);
+    }
 
     /*** Creating the shared secret ***/
 
     /* Perform ECDH with seckey1 and pubkey2. Should never fail with a verified
      * seckey and valid pubkey */
-    return_val = secp256k1_ecdh(ctx, shared_secret1, &pubkey2, seckey1, NULL, NULL);
-    assert(return_val);
+    if (!secp256k1_ecdh(ctx, shared_secret1, &pubkey2, seckey1, NULL, NULL)) {
+        printf("Unexpected failure of secp256k1_ecdh\n");
+        exit(EXIT_FAILURE);
+    }
 
     /* Perform ECDH with seckey2 and pubkey1. Should never fail with a verified
      * seckey and valid pubkey */
-    return_val = secp256k1_ecdh(ctx, shared_secret2, &pubkey1, seckey2, NULL, NULL);
-    assert(return_val);
+    if (!secp256k1_ecdh(ctx, shared_secret2, &pubkey1, seckey2, NULL, NULL)) {
+        printf("Unexpected failure of secp256k1_ecdh\n");
+        exit(EXIT_FAILURE);
+    }
 
     /* Both parties should end up with the same shared secret */
-    return_val = memcmp(shared_secret1, shared_secret2, sizeof(shared_secret1));
-    assert(return_val == 0);
+    if (memcmp(shared_secret1, shared_secret2, sizeof(shared_secret1)) != 0) {
+        printf("Shared secrets do not match\n");
+        exit(EXIT_FAILURE);
+    }
 
     printf("Secret Key1: ");
     print_hex(seckey1, sizeof(seckey1));

@@ -9,7 +9,6 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <assert.h>
 #include <string.h>
 
 #include <secp256k1.h>
@@ -34,7 +33,6 @@ int main(void) {
     unsigned char serialized_signature[64];
     size_t len;
     int is_signature_valid, is_signature_valid2;
-    int return_val;
     secp256k1_pubkey pubkey;
     secp256k1_ecdsa_signature sig;
     /* Before we can call actual API functions, we need to create a "context". */
@@ -46,8 +44,10 @@ int main(void) {
     /* Randomizing the context is recommended to protect against side-channel
      * leakage See `secp256k1_context_randomize` in secp256k1.h for more
      * information about it. This should never fail. */
-    return_val = secp256k1_context_randomize(ctx, randomize);
-    assert(return_val);
+    if (!secp256k1_context_randomize(ctx, randomize)) {
+        printf("Unexpected failure of secp256k1_context_randomize\n");
+        exit(EXIT_FAILURE);
+    }
 
     /*** Key Generation ***/
     if (!fill_random(seckey, sizeof(seckey))) {
@@ -63,15 +63,22 @@ int main(void) {
     }
 
     /* Public key creation using a valid context with a verified secret key should never fail */
-    return_val = secp256k1_ec_pubkey_create(ctx, &pubkey, seckey);
-    assert(return_val);
+    if (!secp256k1_ec_pubkey_create(ctx, &pubkey, seckey)) {
+        printf("Unexpected failure of secp256k1_ec_pubkey_create\n");
+        exit(EXIT_FAILURE);
+    }
 
     /* Serialize the pubkey in a compressed form(33 bytes). Should always return 1. */
     len = sizeof(compressed_pubkey);
-    return_val = secp256k1_ec_pubkey_serialize(ctx, compressed_pubkey, &len, &pubkey, SECP256K1_EC_COMPRESSED);
-    assert(return_val);
+    if (!secp256k1_ec_pubkey_serialize(ctx, compressed_pubkey, &len, &pubkey, SECP256K1_EC_COMPRESSED)) {
+        printf("Unexpected failure of secp256k1_ec_pubkey_serialize\n");
+        exit(EXIT_FAILURE);
+    }
     /* Should be the same size as the size of the output, because we passed a 33 byte array. */
-    assert(len == sizeof(compressed_pubkey));
+    if (len != sizeof(compressed_pubkey)) {
+        printf("Unexpected length of the serialized public key\n");
+        exit(EXIT_FAILURE);
+    }
 
     /*** Signing ***/
 
@@ -79,13 +86,17 @@ int main(void) {
      * custom nonce function, passing `NULL` will use the RFC-6979 safe default.
      * Signing with a valid context, verified secret key
      * and the default nonce function should never fail. */
-    return_val = secp256k1_ecdsa_sign(ctx, &sig, msg_hash, seckey, NULL, NULL);
-    assert(return_val);
+    if (!secp256k1_ecdsa_sign(ctx, &sig, msg_hash, seckey, NULL, NULL)) {
+        printf("Unexpected failure of secp256k1_ecdsa_sign\n");
+        exit(EXIT_FAILURE);
+    }
 
     /* Serialize the signature in a compact form. Should always return 1
      * according to the documentation in secp256k1.h. */
-    return_val = secp256k1_ecdsa_signature_serialize_compact(ctx, serialized_signature, &sig);
-    assert(return_val);
+    if (!secp256k1_ecdsa_signature_serialize_compact(ctx, serialized_signature, &sig)) {
+        printf("Unexpected failure of secp256k1_ecdsa_signature_serialize_compact\n");
+        exit(EXIT_FAILURE);
+    }
 
 
     /*** Verification ***/
@@ -123,7 +134,10 @@ int main(void) {
        include/secp256k1.h for details. */
     is_signature_valid2 = secp256k1_ecdsa_verify(secp256k1_context_static,
                                                  &sig, msg_hash, &pubkey);
-    assert(is_signature_valid2 == is_signature_valid);
+    if (is_signature_valid2 != is_signature_valid) {
+        printf("Verification results do not match\n");
+        exit(EXIT_FAILURE);
+    }
 
     /* It's best practice to try to clear secrets from memory after using them.
      * This is done because some bugs can allow an attacker to leak memory, for

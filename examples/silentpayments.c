@@ -6,7 +6,6 @@
  * EXAMPLES_COPYING or https://creativecommons.org/publicdomain/zero/1.0 *
  *************************************************************************/
 
-#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -139,7 +138,10 @@ int main(void) {
      * leakage. See `secp256k1_context_randomize` in secp256k1.h for more
      * information about it. This should never fail. */
     ret = secp256k1_context_randomize(ctx, randomize);
-    assert(ret);
+    if (!ret) {
+        printf("Unexpected failure of secp256k1_context_randomize\n");
+        exit(EXIT_FAILURE);
+    }
 
     /* Set up the pointer arrays. These will be used for sending and scanning. */
     for (i = 0; i < N_INPUTS; i++) {
@@ -165,7 +167,10 @@ int main(void) {
             bob_scan_and_spend_pubkeys[1],
             33
         );
-        assert(ret);
+        if (!ret) {
+            printf("Unexpected failure of secp256k1_ec_pubkey_parse\n");
+            exit(EXIT_FAILURE);
+        }
         /* Create a (label_tweak, label) pair and add them to the labels cache.
          *
          * Bob MUST keep track of all of the labels he has used by adding them
@@ -182,7 +187,10 @@ int main(void) {
             exit(EXIT_FAILURE);
         }
         ret = secp256k1_silentpayments_recipient_label_serialize(ctx, bob_labels_cache.entries[0].label, &label);
-        assert(ret);
+        if (!ret) {
+            printf("Unexpected failure of secp256k1_silentpayments_recipient_label_serialize\n");
+            exit(EXIT_FAILURE);
+        }
         bob_labels_cache.entries_used = 1;
         /* Now that the labels cache has been updated, Bob creates his labeled
          * Silent Payments address and publishes it.
@@ -199,7 +207,10 @@ int main(void) {
             &labeled_spend_pubkey,
             SECP256K1_EC_COMPRESSED
         );
-        assert(ret);
+        if (!ret) {
+            printf("Unexpected failure of secp256k1_ec_pubkey_serialize\n");
+            exit(EXIT_FAILURE);
+        }
     }
     /*** Sending (Alice) ***/
     {
@@ -243,7 +254,10 @@ int main(void) {
                     NULL,
                     &sender_keypairs[i]
                 );
-                assert(ret);
+                if (!ret) {
+                    printf("Unexpected failure of secp256k1_keypair_xonly_pub\n");
+                    exit(EXIT_FAILURE);
+                }
             } else {
                 printf("Failed to create keypair\n");
                 exit(EXIT_FAILURE);
@@ -305,7 +319,10 @@ int main(void) {
                 serialized_xonly,
                 &tx_outputs[i]
             );
-            assert(ret);
+            if (!ret) {
+                printf("Unexpected failure of secp256k1_xonly_pubkey_serialize\n");
+                exit(EXIT_FAILURE);
+            }
             print_hex(serialized_xonly, sizeof(serialized_xonly));
         }
         /* It's best practice to try to clear secrets from memory after using
@@ -374,7 +391,10 @@ int main(void) {
                         serialized_xonly,
                         &found_outputs[i].output
                     );
-                    assert(ret);
+                    if (!ret) {
+                        printf("Unexpected failure of secp256k1_xonly_pubkey_serialize\n");
+                        exit(EXIT_FAILURE);
+                    }
                     print_hex(serialized_xonly, sizeof(serialized_xonly));
 
                     /* Verify that this output is spendable by Bob by reconstructing the full
@@ -398,15 +418,21 @@ int main(void) {
                         NULL,
                         &kp
                     );
-                    /* We assert here because the only way the seckey_tweak_add operation can fail
-                     * is if the tweak is the negation of Bob's spend key.
+                    /* We treat a failure here as fatal because the only way the seckey_tweak_add
+                     * operation can fail is if the tweak is the negation of Bob's spend key.
                      *
-                     * We also assert that the generated public key matches the transaction output,
+                     * We also require that the generated public key matches the transaction output,
                      * as it should be impossible for a mismatch at this point considering the
                      * scanning function completed without errors and indicated found outputs.
                      */
-                    assert(ret);
-                    assert(secp256k1_xonly_pubkey_cmp(ctx, &xonly_output, &found_outputs[i].output) == 0);
+                    if (!ret) {
+                        printf("Unexpected failure to reconstruct the full secret key\n");
+                        exit(EXIT_FAILURE);
+                    }
+                    if (secp256k1_xonly_pubkey_cmp(ctx, &xonly_output, &found_outputs[i].output) != 0) {
+                        printf("Reconstructed public key does not match the found output\n");
+                        exit(EXIT_FAILURE);
+                    }
                     secure_erase(full_seckey, sizeof(full_seckey));
                 }
             } else {
@@ -423,7 +449,10 @@ int main(void) {
                 carol_address[1],
                 33
             );
-            assert(ret);
+            if (!ret) {
+                printf("Unexpected failure of secp256k1_ec_pubkey_parse\n");
+                exit(EXIT_FAILURE);
+            }
 
             n_found_outputs = 0;
             ret = secp256k1_silentpayments_recipient_scan_outputs(ctx,
@@ -450,7 +479,10 @@ int main(void) {
                         serialized_xonly,
                         &found_outputs[i].output
                     );
-                    assert(ret);
+                    if (!ret) {
+                        printf("Unexpected failure of secp256k1_xonly_pubkey_serialize\n");
+                        exit(EXIT_FAILURE);
+                    }
                     print_hex(serialized_xonly, sizeof(serialized_xonly));
                 }
             } else {

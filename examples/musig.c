@@ -13,7 +13,6 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <assert.h>
 #include <string.h>
 
 #include <secp256k1.h>
@@ -187,7 +186,6 @@ int main(void) {
     unsigned char msg[32] = "this_could_be_the_hash_of_a_msg";
     unsigned char sig[64];
     unsigned char randomize[32];
-    int return_val;
 
     /* Create a secp256k1 context */
     ctx = secp256k1_context_create(SECP256K1_CONTEXT_NONE);
@@ -198,8 +196,10 @@ int main(void) {
     /* Randomizing the context is recommended to protect against side-channel
      * leakage. See `secp256k1_context_randomize` in secp256k1.h for more
      * information about it. This should never fail. */
-    return_val = secp256k1_context_randomize(ctx, randomize);
-    assert(return_val);
+    if (!secp256k1_context_randomize(ctx, randomize)) {
+        printf("Unexpected failure of secp256k1_context_randomize\n");
+        exit(EXIT_FAILURE);
+    }
 
     printf("Creating key pairs......");
     fflush(stdout);
