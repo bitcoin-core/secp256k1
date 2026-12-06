@@ -133,7 +133,7 @@ int main(void) {
     secp256k1_context* ctx = secp256k1_context_create(SECP256K1_CONTEXT_NONE);
     if (!fill_random(randomize, sizeof(randomize))) {
         printf("Failed to generate randomness\n");
-        return EXIT_FAILURE;
+        exit(EXIT_FAILURE);
     }
     /* Randomizing the context is recommended to protect against side-channel
      * leakage. See `secp256k1_context_randomize` in secp256k1.h for more
@@ -179,7 +179,7 @@ int main(void) {
         );
         if (!ret) {
             printf("Something went wrong, event with negligible probability happened.\n");
-            return EXIT_FAILURE;
+            exit(EXIT_FAILURE);
         }
         ret = secp256k1_silentpayments_recipient_label_serialize(ctx, bob_labels_cache.entries[0].label, &label);
         assert(ret);
@@ -190,7 +190,7 @@ int main(void) {
         ret = secp256k1_silentpayments_recipient_create_labeled_spend_pubkey(ctx, &labeled_spend_pubkey, &unlabeled_spend_pubkey, &label);
         if (!ret) {
             printf("Something went wrong, event with negligible probability happened.\n");
-            return EXIT_FAILURE;
+            exit(EXIT_FAILURE);
         }
         memcpy(bob_address[0], bob_scan_and_spend_pubkeys[0], 33);
         ret = secp256k1_ec_pubkey_serialize(ctx,
@@ -231,7 +231,7 @@ int main(void) {
         for (i = 0; i < N_INPUTS; i++) {
             if (!fill_random(seckey, sizeof(seckey))) {
                 printf("Failed to generate randomness\n");
-                return EXIT_FAILURE;
+                exit(EXIT_FAILURE);
             }
             /* Try to create a keypair with a valid context, it should only fail
              * if the secret key is zero or out of range. */
@@ -246,7 +246,7 @@ int main(void) {
                 assert(ret);
             } else {
                 printf("Failed to create keypair\n");
-                return EXIT_FAILURE;
+                exit(EXIT_FAILURE);
             }
         }
         /*** Create the recipient objects ***/
@@ -275,7 +275,7 @@ int main(void) {
             );
             if (!ret) {
                 printf("Something went wrong, this is not a valid Silent Payments address.\n");
-                return EXIT_FAILURE;
+                exit(EXIT_FAILURE);
             }
 
             /* Alice creates the recipient objects and adds the index of the
@@ -296,7 +296,7 @@ int main(void) {
         );
         if (!ret) {
             printf("Something went wrong, group limit exceeded or input secret keys sum to zero.\n");
-            return EXIT_FAILURE;
+            exit(EXIT_FAILURE);
         }
         printf("Alice created the following outputs for Bob and Carol:\n");
         for (i = 0; i < N_OUTPUTS; i++) {
@@ -344,7 +344,7 @@ int main(void) {
                  * before proceeding.
                  */
                 printf("This transaction is not valid for Silent Payments, skipping.\n");
-                return EXIT_SUCCESS;
+                exit(EXIT_SUCCESS);
             }
 
             /* Scan the transaction */
@@ -359,7 +359,7 @@ int main(void) {
             );
             if (!ret) {
                 printf("This transaction is not valid for Silent Payments, skipping.\n");
-                return EXIT_SUCCESS;
+                exit(EXIT_SUCCESS);
             }
             if (n_found_outputs > 0) {
                 secp256k1_keypair kp;
@@ -436,7 +436,7 @@ int main(void) {
             );
             if (!ret) {
                 printf("This transaction is not valid for Silent Payments, skipping.\n");
-                return EXIT_SUCCESS;
+                exit(EXIT_SUCCESS);
             }
             if (n_found_outputs > 0) {
                 /* Carol would spend these outputs the same as Bob, by tweaking her

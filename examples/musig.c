@@ -193,7 +193,7 @@ int main(void) {
     ctx = secp256k1_context_create(SECP256K1_CONTEXT_NONE);
     if (!fill_random(randomize, sizeof(randomize))) {
         printf("Failed to generate randomness\n");
-        return EXIT_FAILURE;
+        exit(EXIT_FAILURE);
     }
     /* Randomizing the context is recommended to protect against side-channel
      * leakage. See `secp256k1_context_randomize` in secp256k1.h for more
@@ -206,7 +206,7 @@ int main(void) {
     for (i = 0; i < N_SIGNERS; i++) {
         if (!create_keypair(ctx, &signer_secrets[i], &signers[i])) {
             printf("FAILED\n");
-            return EXIT_FAILURE;
+            exit(EXIT_FAILURE);
         }
         pubkeys_ptr[i] = &signers[i].pubkey;
     }
@@ -221,7 +221,7 @@ int main(void) {
     fflush(stdout);
     if (!secp256k1_ec_pubkey_sort(ctx, pubkeys_ptr, N_SIGNERS)) {
         printf("FAILED\n");
-        return EXIT_FAILURE;
+        exit(EXIT_FAILURE);
     }
     printf("ok\n");
 
@@ -232,7 +232,7 @@ int main(void) {
      * while providing a non-NULL agg_pk argument. */
     if (!secp256k1_musig_pubkey_agg(ctx, NULL, &cache, pubkeys_ptr, N_SIGNERS)) {
         printf("FAILED\n");
-        return EXIT_FAILURE;
+        exit(EXIT_FAILURE);
     }
     printf("ok\n");
     printf("Tweaking................");
@@ -240,21 +240,21 @@ int main(void) {
     /* Optionally tweak the aggregate key */
     if (!tweak(ctx, &agg_pk, &cache)) {
         printf("FAILED\n");
-        return EXIT_FAILURE;
+        exit(EXIT_FAILURE);
     }
     printf("ok\n");
     printf("Signing message.........");
     fflush(stdout);
     if (!sign(ctx, signer_secrets, signers, &cache, msg, sig)) {
         printf("FAILED\n");
-        return EXIT_FAILURE;
+        exit(EXIT_FAILURE);
     }
     printf("ok\n");
     printf("Verifying signature.....");
     fflush(stdout);
     if (!secp256k1_schnorrsig_verify(ctx, sig, msg, 32, &agg_pk)) {
         printf("FAILED\n");
-        return EXIT_FAILURE;
+        exit(EXIT_FAILURE);
     }
     printf("ok\n");
 
