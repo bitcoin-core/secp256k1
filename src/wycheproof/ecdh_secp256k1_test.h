@@ -1992,7 +1992,7 @@ static const wycheproof_ecdh_testvector testvectors[SECP256K1_ECDH_WYCHEPROOF_NU
   {30713, 65, 704, 32, 15232, 32, 1, 500 },
   /* tcId: 501. generator not on curve */
   {30713, 65, 704, 32, 15264, 32, 1, 501 },
-  /* tcId: 506. cofactor = None */
+  /* tcId: 506. no cofactor */
   {30713, 65, 704, 32, 15296, 32, 1, 506 },
   /* tcId: 508. using secp224r1 */
   {30778, 57, 704, 32, 15328, 0, 0, 508 },
