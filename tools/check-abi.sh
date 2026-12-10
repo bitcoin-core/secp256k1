@@ -27,9 +27,7 @@ elif [ "$#" -eq 1 ] && { [ "$1" = "-h" ] || [ "$1" = "--help" ]; }; then
     display_help_and_exit
 elif [ "$#" -eq 1 ] || [ "$#" -eq 2 ]; then
     base_version="$1"
-    if [ "$#" -eq 2 ]; then
-        new_version="$2"
-    fi
+    new_version="${2:-$default_new_version}"
 else
     echo "Invalid usage. See help:"
     echo ""
