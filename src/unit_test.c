@@ -273,11 +273,20 @@ static void run_test_log(const struct tf_test_entry* t) {
 
 static void run_test(const struct tf_test_entry* t) { t->func(); }
 
+/* Run one target test with its own RNG stream, keyed by the test name.
+ * Keying on the name rather than on position in the stream is what lets a seed
+ * reproduce a test under any -jobs and -target selection. Only used for target
+ * tests, which all run after testrand_init. */
+static void tf_dispatch(struct tf_framework* tf, const struct tf_test_entry* t) {
+    testrand_reseed(t->name);
+    tf->fn_run_test(t);
+}
+
 /* Process tests in sequential order */
 static int run_sequential(struct tf_framework* tf) {
     int it;
     for (it = 0; it < tf->args.targets.size; it++) {
-        tf->fn_run_test(tf->args.targets.slots[it]);
+        tf_dispatch(tf, tf->args.targets.slots[it]);
     }
     return EXIT_SUCCESS;
 }
@@ -318,7 +327,7 @@ static int run_concurrent(struct tf_framework* tf) {
             /* Child worker: read jobs from the shared pipe */
             close(pipefd[1]); /* children never write */
             while (read(pipefd[0], &idx, sizeof(idx)) == sizeof(idx)) {
-                tf->fn_run_test(tf->args.targets.slots[(int)idx]);
+                tf_dispatch(tf, tf->args.targets.slots[(int)idx]);
             }
             _exit(EXIT_SUCCESS); /* finish child process */
         } else {
