@@ -42,4 +42,9 @@ static void testrand_flip(unsigned char *b, size_t len);
 /** Initialize the test RNG using (hex encoded) array up to 16 bytes, or randomly if hexseed is NULL. */
 static void testrand_init(const char* hexseed);
 
+/** Re-seed the test RNG from the seed passed to testrand_init and a key string.
+ *  Each key yields an independent stream, so a seed reproduces a given key's
+ *  stream no matter which other keys were used before it. */
+static void testrand_reseed(const char* key);
+
 #endif /* SECP256K1_TESTRAND_H */

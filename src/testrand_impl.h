@@ -16,6 +16,7 @@
 #include "util.h"
 
 static uint64_t secp256k1_test_state[4];
+static unsigned char secp256k1_test_base_seed[16];
 
 SECP256K1_INLINE static void testrand_seed(const unsigned char *seed16) {
     static const unsigned char PREFIX[] = {'s', 'e', 'c', 'p', '2', '5', '6', 'k', '1', ' ', 't', 'e', 's', 't', ' ', 'i', 'n', 'i', 't'};
@@ -156,7 +157,23 @@ static void testrand_init(const char* hexseed) {
     }
 
     printf("random seed = %02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x\n", seed16[0], seed16[1], seed16[2], seed16[3], seed16[4], seed16[5], seed16[6], seed16[7], seed16[8], seed16[9], seed16[10], seed16[11], seed16[12], seed16[13], seed16[14], seed16[15]);
+    memcpy(secp256k1_test_base_seed, seed16, sizeof(secp256k1_test_base_seed));
     testrand_seed(seed16);
+}
+
+static void testrand_reseed(const char* key) {
+    static const unsigned char PREFIX[] = {'s', 'e', 'c', 'p', '2', '5', '6', 'k', '1', ' ', 't', 'e', 's', 't', ' ', 'r', 'e', 's', 'e', 'e', 'd'};
+    unsigned char out32[32];
+    secp256k1_sha256 hash;
+    const secp256k1_hash_ctx *hash_ctx = &secp256k1_context_static->hash_ctx;
+
+    /* Use the first 16 bytes of SHA256(PREFIX || base seed || key) as the seed. */
+    secp256k1_sha256_initialize(&hash);
+    secp256k1_sha256_write(hash_ctx, &hash, PREFIX, sizeof(PREFIX));
+    secp256k1_sha256_write(hash_ctx, &hash, secp256k1_test_base_seed, sizeof(secp256k1_test_base_seed));
+    secp256k1_sha256_write(hash_ctx, &hash, (const unsigned char*)key, strlen(key));
+    secp256k1_sha256_finalize(hash_ctx, &hash, out32);
+    testrand_seed(out32);
 }
 
 #endif /* SECP256K1_TESTRAND_IMPL_H */
