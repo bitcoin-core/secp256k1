@@ -81,7 +81,13 @@ In addition, libsecp256k1 tries to maintain the following coding conventions:
 
 This library aims to have full coverage of reachable lines and branches.
 
-To create a test coverage report, configure with `--enable-coverage` (use of GCC is necessary):
+To collect coverage data with CMake, use GCC and a single-config generator:
+
+    $ cmake -B build-coverage -G Ninja -DCMAKE_BUILD_TYPE=Coverage
+    $ cmake --build build-coverage
+    $ ctest --test-dir build-coverage
+
+With Autotools, configure with `--enable-coverage` (use of GCC is necessary):
 
     $ ./configure --enable-coverage
 
