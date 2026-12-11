@@ -207,7 +207,7 @@ if(PROJECT_IS_TOP_LEVEL)
   get_property(is_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
   set(default_build_type "RelWithDebInfo")
   if(is_multi_config)
-    set(CMAKE_CONFIGURATION_TYPES "${default_build_type}" "Release" "Debug" "MinSizeRel" "Coverage" CACHE STRING
+    set(CMAKE_CONFIGURATION_TYPES "${default_build_type}" "Release" "Debug" "MinSizeRel" CACHE STRING
       "Supported configuration types."
       FORCE
     )
