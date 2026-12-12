@@ -272,7 +272,7 @@ fi
 
 if test x"$enable_coverage" = x"yes"; then
     SECP_CONFIG_DEFINES="$SECP_CONFIG_DEFINES -DCOVERAGE=1"
-    SECP_CFLAGS="-O0 --coverage $SECP_CFLAGS"
+    SECP_CFLAGS="-O0 --coverage -fkeep-inline-functions -fkeep-static-functions $SECP_CFLAGS"
     # If coverage is enabled, and the user has not overridden CFLAGS,
     # override Autoconf's value "-g -O2" with "-g". Otherwise we'd end up
     # with "-O0 --coverage -g -O2".
