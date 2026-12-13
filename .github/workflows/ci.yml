@@ -498,14 +498,12 @@ jobs:
       - *PRINT_LOGS
 
   arm64-macos-native:
-    name: "ARM64: macOS Sequoia"
+    name: "ARM64: macOS Tahoe, Valgrind"
     # See: https://github.com/actions/runner-images#available-images.
-    runs-on: macos-15
+    runs-on: macos-26
 
     env:
       CC: 'clang'
-      WITH_VALGRIND: 'no'
-      CTIMETESTS: 'no'
       SYMBOL_CHECK: 'no'
 
     strategy:
@@ -516,7 +514,9 @@ jobs:
           - { WIDEMUL: 'int128_struct', ECMULTGENKB: 2, ECMULTWINDOW: 4 }
           - { WIDEMUL: 'int128' }
           - { WIDEMUL: 'int128', CC: 'gcc' }
-          - { WIDEMUL: 'int128', CPPFLAGS: '-DVERIFY' }
+          - { WIDEMUL: 'int128',            WRAPPER_CMD: 'valgrind --error-exitcode=42', SECP256K1_TEST_ITERS: 2 }
+          - { WIDEMUL: 'int128', CC: 'gcc', WRAPPER_CMD: 'valgrind --error-exitcode=42', SECP256K1_TEST_ITERS: 2 }
+          - { WIDEMUL: 'int128', CPPFLAGS: '-DVERIFY', CTIMETESTS: 'no' }
           - BUILD: 'distcheck'
 
     steps:
@@ -527,6 +527,9 @@ jobs:
         run: |
           brew install --quiet automake libtool gcc
           ln -s $(brew --prefix gcc)/bin/gcc-?? /usr/local/bin/gcc
+
+      - name: Install and cache Valgrind
+        uses: ./.github/actions/install-homebrew-valgrind
 
       - *CI_SCRIPT_ON_HOST
       - *SYMBOL_CHECK_MACOS
