@@ -6742,6 +6742,17 @@ static int nonce_function_test_retry(unsigned char *nonce32, const unsigned char
    return nonce_function_rfc6979(nonce32, msg32, key32, algo16, data, counter - 5);
 }
 
+static int nonce_function_test_invalid(unsigned char *nonce32, const unsigned char *msg32, const unsigned char *key32, const unsigned char *algo16, void *data, unsigned int counter) {
+   /* Dummy nonce generator that produces an unacceptable nonce for every counter value. */
+   (void)msg32;
+   (void)key32;
+   (void)algo16;
+   (void)data;
+   (void)counter;
+   memset(nonce32, 0, 32);
+   return 1;
+}
+
 static int is_empty_signature(const secp256k1_ecdsa_signature *sig) {
     static const unsigned char res[sizeof(secp256k1_ecdsa_signature)] = {0};
     return memcmp(sig, res, sizeof(secp256k1_ecdsa_signature)) == 0;
@@ -7923,6 +7934,21 @@ static void run_ecdsa_edge_cases(void) {
     }
 }
 
+static void ecdsa_sign_nonce_exhausted(void) {
+    /* Signing fails instead of looping forever if the nonce function never
+     * produces an acceptable nonce. This tries all 2^32 counter values and
+     * takes about a minute, so it only runs with a high iteration count. */
+    unsigned char key[32] = {0};
+    unsigned char msg[32] = {0};
+    secp256k1_ecdsa_signature sig;
+    key[31] = 1;
+    msg[31] = 1;
+    CONDITIONAL_TEST(64, "ecdsa_sign_nonce_exhausted") {
+        CHECK(secp256k1_ecdsa_sign(CTX, &sig, msg, key, nonce_function_test_invalid, NULL) == 0);
+        CHECK(is_empty_signature(&sig));
+    }
+}
+
 DEFINE_SHA256_TRANSFORM_PROBE(sha256_ecdsa)
 static void ecdsa_ctx_sha256(void) {
     /* Check ctx-provided SHA256 compression override takes effect */
@@ -8312,6 +8338,7 @@ static const struct tf_test_entry tests_ecdsa[] = {
     CASE(ecdsa_sign_verify),
     CASE(ecdsa_end_to_end),
     CASE(ecdsa_edge_cases),
+    CASE1(ecdsa_sign_nonce_exhausted),
     CASE(ecdsa_wycheproof),
     CASE1(ecdsa_ctx_sha256),
 };
