@@ -408,6 +408,7 @@ int main(void) {
                     assert(ret);
                     assert(secp256k1_xonly_pubkey_cmp(ctx, &xonly_output, &found_outputs[i].output) == 0);
                     secure_erase(full_seckey, sizeof(full_seckey));
+                    secure_erase(&kp, sizeof(kp));
                 }
             } else {
                 printf("Bob did not find any outputs in this transaction.\n");
