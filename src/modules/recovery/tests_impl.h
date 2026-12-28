@@ -325,6 +325,28 @@ static void test_ecdsa_recovery_edge_cases(void) {
         CHECK(secp256k1_ecdsa_signature_parse_der(CTX, &sig, sigcder, sizeof(sigcder)) == 1);
         CHECK(secp256k1_ecdsa_verify(CTX, &sig, msg32, &pubkeyc) == 0);
     }
+
+    /* Test that recovery rejects r = p - n + 1 for recid 2 and 3.
+     * Here (r + n) mod p = 1 is a valid x-coordinate on the curve. */
+    {
+        const unsigned char sig_overflow[64] = {
+            /* r = p - n + 1 */
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
+            0x45, 0x51, 0x23, 0x19, 0x50, 0xB7, 0x5F, 0xC4,
+            0x40, 0x2D, 0xA1, 0x72, 0x2F, 0xC9, 0xBA, 0xEF,
+            /* s = 1 (a valid non-zero scalar) */
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01
+        };
+
+        CHECK(secp256k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sig_overflow, 2));
+        CHECK(!secp256k1_ecdsa_recover(CTX, &pubkey, &rsig, msg32));
+        CHECK(secp256k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sig_overflow, 3));
+        CHECK(!secp256k1_ecdsa_recover(CTX, &pubkey, &rsig, msg32));
+    }
 }
 
 /* --- Test registry --- */
