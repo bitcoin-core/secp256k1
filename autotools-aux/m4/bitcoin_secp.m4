@@ -51,7 +51,7 @@ AC_COMPILE_IFELSE([AC_LANG_SOURCE([[
   #if defined(__has_feature)
   #  if __has_feature(memory_sanitizer)
        /* MemorySanitizer is enabled. */
-  #  elif
+  #  else
   #    error "MemorySanitizer is disabled."
   #  endif
   #else
