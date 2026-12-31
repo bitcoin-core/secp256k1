@@ -30,6 +30,8 @@
     print_buf_plain(buf, len); \
 } while(0)
 
+/* Only used by PRINT_BUF, which is never called in committed code. */
+/* LCOV_EXCL_START */
 static void print_buf_plain(const unsigned char *buf, size_t len) {
     size_t i;
     printf("{");
@@ -43,6 +45,7 @@ static void print_buf_plain(const unsigned char *buf, size_t len) {
     }
     printf("\n}\n");
 }
+/* LCOV_EXCL_STOP */
 
 # if (!defined(__STDC_VERSION__) || (__STDC_VERSION__ < 199901L) )
 #  if defined(__GNUC__)
