@@ -582,6 +582,12 @@ static int secp256k1_ecdsa_sign_inner(const secp256k1_context* ctx, secp256k1_sc
             }
         }
         count++;
+        if (count == 0) {
+            /* Every attempt value has been tried, so the nonce function
+             * would only repeat its previous outputs. Give up. */
+            ret = 0;
+            break;
+        }
     }
     /* We don't want to declassify is_sec_valid and therefore the range of
      * seckey. As a result is_sec_valid is included in ret only after ret was
