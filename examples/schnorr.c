@@ -9,7 +9,6 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <assert.h>
 #include <string.h>
 
 #include <secp256k1.h>
@@ -28,25 +27,26 @@ int main(void) {
     unsigned char serialized_pubkey[32];
     unsigned char signature[64];
     int is_signature_valid, is_signature_valid2;
-    int return_val;
     secp256k1_xonly_pubkey pubkey;
     secp256k1_keypair keypair;
     /* Before we can call actual API functions, we need to create a "context". */
     secp256k1_context* ctx = secp256k1_context_create(SECP256K1_CONTEXT_NONE);
     if (!fill_random(randomize, sizeof(randomize))) {
         printf("Failed to generate randomness\n");
-        return EXIT_FAILURE;
+        exit(EXIT_FAILURE);
     }
     /* Randomizing the context is recommended to protect against side-channel
      * leakage See `secp256k1_context_randomize` in secp256k1.h for more
      * information about it. This should never fail. */
-    return_val = secp256k1_context_randomize(ctx, randomize);
-    assert(return_val);
+    if (!secp256k1_context_randomize(ctx, randomize)) {
+        printf("Unexpected failure of secp256k1_context_randomize\n");
+        exit(EXIT_FAILURE);
+    }
 
     /*** Key Generation ***/
     if (!fill_random(seckey, sizeof(seckey))) {
         printf("Failed to generate randomness\n");
-        return EXIT_FAILURE;
+        exit(EXIT_FAILURE);
     }
     /* Try to create a keypair with a valid context. This only fails if the
      * secret key is zero or out of range (greater than secp256k1's order). Note
@@ -54,7 +54,7 @@ int main(void) {
      * functioning random number generator. */
     if (!secp256k1_keypair_create(ctx, &keypair, seckey)) {
         printf("Generated secret key is invalid. This indicates an issue with the random number generator.\n");
-        return EXIT_FAILURE;
+        exit(EXIT_FAILURE);
     }
 
     /* Extract the X-only public key from the keypair. We pass NULL for
@@ -62,12 +62,16 @@ int main(void) {
      * `secp256k1_keypair_xonly_pub` supports returning the parity for
      * other use cases such as tests or verifying Taproot tweaks.
      * This should never fail with a valid context and public key. */
-    return_val = secp256k1_keypair_xonly_pub(ctx, &pubkey, NULL, &keypair);
-    assert(return_val);
+    if (!secp256k1_keypair_xonly_pub(ctx, &pubkey, NULL, &keypair)) {
+        printf("Unexpected failure of secp256k1_keypair_xonly_pub\n");
+        exit(EXIT_FAILURE);
+    }
 
     /* Serialize the public key. Should always return 1 for a valid public key. */
-    return_val = secp256k1_xonly_pubkey_serialize(ctx, serialized_pubkey, &pubkey);
-    assert(return_val);
+    if (!secp256k1_xonly_pubkey_serialize(ctx, serialized_pubkey, &pubkey)) {
+        printf("Unexpected failure of secp256k1_xonly_pubkey_serialize\n");
+        exit(EXIT_FAILURE);
+    }
 
     /*** Signing ***/
 
@@ -85,13 +89,15 @@ int main(void) {
      * message that has intended consequences in the intended context (e.g.,
      * protocol A) but would have unintended consequences if it were valid in
      * some other context (e.g., protocol B). */
-    return_val = secp256k1_tagged_sha256(ctx, msg_hash, tag, sizeof(tag), msg, sizeof(msg));
-    assert(return_val);
+    if (!secp256k1_tagged_sha256(ctx, msg_hash, tag, sizeof(tag), msg, sizeof(msg))) {
+        printf("Unexpected failure of secp256k1_tagged_sha256\n");
+        exit(EXIT_FAILURE);
+    }
 
     /* Generate 32 bytes of randomness to use with BIP-340 schnorr signing. */
     if (!fill_random(auxiliary_rand, sizeof(auxiliary_rand))) {
         printf("Failed to generate randomness\n");
-        return EXIT_FAILURE;
+        exit(EXIT_FAILURE);
     }
 
     /* Generate a Schnorr signature.
@@ -102,8 +108,10 @@ int main(void) {
      * to the signing function to improve security against side-channel attacks.
      * Signing with a valid context, a 32-byte message, a verified keypair, and
      * any 32 bytes of auxiliary random data should never fail. */
-    return_val = secp256k1_schnorrsig_sign32(ctx, signature, msg_hash, &keypair, auxiliary_rand);
-    assert(return_val);
+    if (!secp256k1_schnorrsig_sign32(ctx, signature, msg_hash, &keypair, auxiliary_rand)) {
+        printf("Unexpected failure of secp256k1_schnorrsig_sign32\n");
+        exit(EXIT_FAILURE);
+    }
 
     /*** Verification ***/
 
@@ -111,12 +119,14 @@ int main(void) {
      * be parsed correctly */
     if (!secp256k1_xonly_pubkey_parse(ctx, &pubkey, serialized_pubkey)) {
         printf("Failed parsing the public key\n");
-        return EXIT_FAILURE;
+        exit(EXIT_FAILURE);
     }
 
     /* Compute the tagged hash on the received messages using the same tag as the signer. */
-    return_val = secp256k1_tagged_sha256(ctx, msg_hash, tag, sizeof(tag), msg, sizeof(msg));
-    assert(return_val);
+    if (!secp256k1_tagged_sha256(ctx, msg_hash, tag, sizeof(tag), msg, sizeof(msg))) {
+        printf("Unexpected failure of secp256k1_tagged_sha256\n");
+        exit(EXIT_FAILURE);
+    }
 
     /* Verify a signature. This will return 1 if it's valid and 0 if it's not. */
     is_signature_valid = secp256k1_schnorrsig_verify(ctx, signature, msg_hash, 32, &pubkey);
@@ -140,7 +150,10 @@ int main(void) {
        include/secp256k1.h for details. */
     is_signature_valid2 = secp256k1_schnorrsig_verify(secp256k1_context_static,
                                                       signature, msg_hash, 32, &pubkey);
-    assert(is_signature_valid2 == is_signature_valid);
+    if (is_signature_valid2 != is_signature_valid) {
+        printf("Verification results do not match\n");
+        exit(EXIT_FAILURE);
+    }
 
     /* It's best practice to try to clear secrets from memory after using them.
      * This is done because some bugs can allow an attacker to leak memory, for
