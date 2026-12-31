@@ -123,6 +123,23 @@ static void run_xoshiro256pp_tests(void) {
     }
 }
 
+static void run_testrand_reseed_tests(void) {
+    uint64_t state[4];
+
+    testrand_reseed("a");
+    memcpy(state, secp256k1_test_state, sizeof(state));
+    testrand64();
+
+    /* A different key gives a different state. */
+    testrand_reseed("b");
+    CHECK(memcmp(state, secp256k1_test_state, sizeof(state)) != 0);
+    testrand64();
+
+    /* The same key gives the same state again. */
+    testrand_reseed("a");
+    CHECK(memcmp(state, secp256k1_test_state, sizeof(state)) == 0);
+}
+
 static void run_selftest_tests(void) {
     /* Test public API */
     secp256k1_selftest();
@@ -8253,6 +8270,7 @@ static const struct tf_test_module registry_modules_no_rng = MAKE_TEST_MODULE(no
 /* --- Standard test cases start here --- */
 static const struct tf_test_entry tests_general[] = {
     CASE(selftest_tests),
+    CASE(testrand_reseed_tests),
     CASE(all_proper_context_tests),
     CASE(all_static_context_tests),
     CASE(deprecated_context_flags_test),
