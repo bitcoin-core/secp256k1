@@ -67,6 +67,30 @@ static int secp256k1_nonce_function_smallint(unsigned char *nonce32, const unsig
     return 1;
 }
 
+static void test_exhaustive_scalar(void) {
+    int i;
+    unsigned int bit;
+    secp256k1_scalar overflowed = EXHAUSTIVE_TEST_ORDER;
+
+    CHECK(secp256k1_scalar_check_overflow(&overflowed) == 1);
+    for (i = 0; i < EXHAUSTIVE_TEST_ORDER; i++) {
+        secp256k1_scalar s;
+        secp256k1_scalar_set_int(&s, i);
+        CHECK(secp256k1_scalar_check_overflow(&s) == 0);
+        CHECK(secp256k1_scalar_is_one(&s) == (i == 1));
+        CHECK(secp256k1_scalar_is_even(&s) == (i % 2 == 0));
+        /* Add every bit that keeps the sum below the group order. */
+        for (bit = 0; i + (1 << bit) < EXHAUSTIVE_TEST_ORDER; bit++) {
+            secp256k1_scalar r = s, expected;
+            secp256k1_scalar_cadd_bit(&r, bit, 0);
+            CHECK(secp256k1_scalar_eq(&r, &s));
+            secp256k1_scalar_cadd_bit(&r, bit, 1);
+            secp256k1_scalar_set_int(&expected, i + (1 << bit));
+            CHECK(secp256k1_scalar_eq(&r, &expected));
+        }
+    }
+}
+
 static void test_exhaustive_endomorphism(const secp256k1_ge *group) {
     int i;
     for (i = 0; i < EXHAUSTIVE_TEST_ORDER; i++) {
@@ -437,6 +461,7 @@ int main(int argc, char** argv) {
         }
 
         /* Run the tests */
+        test_exhaustive_scalar();
         test_exhaustive_endomorphism(group);
         test_exhaustive_addition(group, groupj);
         test_exhaustive_ecmult(group, groupj);
