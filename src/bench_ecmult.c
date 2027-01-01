@@ -321,11 +321,18 @@ int main(int argc, char **argv) {
     data.ecmult_multi = secp256k1_ecmult_multi_var;
 
     if (argc > 1) {
+        int n_algos = have_flag(argc, argv, "pippenger_wnaf")
+                    + have_flag(argc, argv, "strauss_wnaf")
+                    + have_flag(argc, argv, "simple");
         if(have_flag(argc, argv, "-h")
            || have_flag(argc, argv, "--help")
            || have_flag(argc, argv, "help")) {
             help(argv[0], default_iters);
             return EXIT_SUCCESS;
+        } else if (argc > 2 || n_algos != 1) {
+            fprintf(stderr, "%s: expected exactly one of pippenger_wnaf, strauss_wnaf, simple.\n\n", argv[0]);
+            help(argv[0], default_iters);
+            return EXIT_FAILURE;
         } else if(have_flag(argc, argv, "pippenger_wnaf")) {
             printf("Using pippenger_wnaf:\n");
             data.ecmult_multi = secp256k1_ecmult_pippenger_batch_single;
