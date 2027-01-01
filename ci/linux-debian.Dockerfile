@@ -80,6 +80,23 @@ RUN \
     apt-get autoremove -y wget && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# Install Fil-C (only used by the x86_64 CI job), see https://fil-c.org/
+ARG FILC_VERSION=0.687
+ARG FILC_SHA256=aab538401f78a47ab261ee79afed8c6b99e1d4848e263ae159a75b03c1288da1
+RUN if dpkg --print-architecture | grep --quiet "amd64" ; then \
+    apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y wget patchelf && \
+    FILC_TARBALL="filc-${FILC_VERSION}-linux-x86_64.tar.xz" && \
+    wget --progress=dot:giga "https://github.com/pizlonator/fil-c/releases/download/v${FILC_VERSION}/${FILC_TARBALL}" && \
+    echo "${FILC_SHA256}  ${FILC_TARBALL}" | sha256sum --check && \
+    mkdir /opt/filc && tar -xf "${FILC_TARBALL}" --strip-components=1 -C /opt/filc && \
+    rm "${FILC_TARBALL}" && \
+    # Fix up the library paths of the unpacked toolchain (needs patchelf)
+    (cd /opt/filc && ./setup.sh) && \
+    ln -s /opt/filc/build/bin/filcc /usr/bin/filcc && \
+    apt-get autoremove -y wget patchelf && \
+    apt-get clean && rm -rf /var/lib/apt/lists/* ; \
+    fi
+
 ENV VIRTUAL_ENV=/root/venv
 RUN python3 -m venv $VIRTUAL_ENV
 ENV PATH="$VIRTUAL_ENV/bin:$PATH"
